@@ -175,7 +175,7 @@ class Usuarios {
 
         $usuario = trim($usuario);
         $correo = trim($correo);
-        $contrasena = trim($contrasena);
+        // Preserve leading/trailing spaces: passwords are opaque secrets.
         $estado = $this->normalizeEstado($estado);
 
         if ($idRol <= 0 || !$this->rolExists($idRol)) {
@@ -533,7 +533,7 @@ class Usuarios {
             return null;
         }
 
-        $plainPassword = trim((string) ($temporaryPassword ?? ''));
+        $plainPassword = (string) ($temporaryPassword ?? '');
         if ($plainPassword === '') {
             $plainPassword = $this->generateTemporaryPassword();
         }
@@ -673,7 +673,7 @@ class Usuarios {
         $this->lastError = null;
 
         $token = trim($token);
-        $newPassword = trim($newPassword);
+        // Do not normalize passwords; whitespace is part of the credential.
 
         if ($token === '') {
             $this->lastError = "Token de recuperación inválido.";
