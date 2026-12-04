@@ -526,7 +526,8 @@ class LoginController extends Controller {
         try {
             return bin2hex(random_bytes(32));
         } catch (\Throwable $e) {
-            return hash('sha256', uniqid('csrf', true) . microtime(true));
+            error_log('No se pudo obtener aleatoriedad criptográfica para CSRF.');
+            throw new \RuntimeException('No se pudo generar un token CSRF seguro.', 0, $e);
         }
     }
 
