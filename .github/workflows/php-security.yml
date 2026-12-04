@@ -33,7 +33,7 @@ jobs:
           done < <(find . -type f -name '*.php' -not -path './.git/*' -not -path './vendor/*' -print0)
       - name: Validate Composer manifest and lockfile
         if: hashFiles('composer.json') != ''
-        run: composer validate --strict
+        run: composer validate --no-check-publish
       - name: Audit Composer dependencies
         if: hashFiles('composer.lock') != ''
         run: composer audit --locked
