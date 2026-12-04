@@ -111,7 +111,8 @@ if (!function_exists('generateAppToken')) {
         try {
             return bin2hex(random_bytes(32));
         } catch (\Throwable $e) {
-            return hash('sha256', uniqid('app_token', true) . microtime(true));
+            error_log('No se pudo obtener aleatoriedad criptográfica para el token CSRF.');
+            throw new \RuntimeException('No se pudo generar un token seguro.', 0, $e);
         }
     }
 }
