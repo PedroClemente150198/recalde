@@ -708,7 +708,7 @@ class Dashboard {
         $quotedColumns = [];
         foreach ($columns as $column) {
             $columnName = (string) ($column['name'] ?? '');
-            if ($columnName === '') {
+            if ($columnName === '' || $this->isSensitiveDeveloperColumn($columnName)) {
                 continue;
             }
             $quotedColumns[] = $this->quoteIdentifier($columnName);
@@ -798,11 +798,15 @@ class Dashboard {
             return false;
         }
 
-        if ($tableName === 'usuarios' && $columnName === 'contrasena') {
+        if ($this->isSensitiveDeveloperColumn($columnName)) {
             return false;
         }
 
         return true;
+    }
+
+    private function isSensitiveDeveloperColumn(string $columnName): bool {
+        return preg_match('/(password|contrasena|token|secret|api[_-]?key|private[_-]?key|credential)/i', $columnName) === 1;
     }
 
     private function normalizeDeveloperColumnValue(mixed $value, array $column): mixed {
