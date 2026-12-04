@@ -936,7 +936,8 @@ class Usuarios {
         try {
             return bin2hex(random_bytes($bytes));
         } catch (\Throwable $e) {
-            return hash('sha256', uniqid('token', true) . microtime(true));
+            error_log('No se pudo obtener aleatoriedad criptográfica para token de recuperación.');
+            throw new \RuntimeException('No se pudo generar un token de recuperación seguro.', 0, $e);
         }
     }
 
