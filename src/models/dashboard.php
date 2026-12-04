@@ -550,7 +550,7 @@ class Dashboard {
             return 0;
         }
 
-        return $this->countScalar("SELECT COUNT(*) AS total FROM {$tableName}");
+        return $this->countScalar("SELECT COUNT(*) AS total FROM " . $this->quoteIdentifier($tableName));
     }
 
     private function countScalar(string $sql): int {
