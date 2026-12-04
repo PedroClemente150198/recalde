@@ -64,11 +64,6 @@ if (!function_exists('isHttpsRequest')) {
             return true;
         }
 
-        $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
-        if (str_contains($forwardedProto, 'https')) {
-            return true;
-        }
-
         return (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
     }
 }
