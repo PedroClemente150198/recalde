@@ -550,7 +550,7 @@ class Dashboard {
             return 0;
         }
 
-        return $this->countScalar("SELECT COUNT(*) AS total FROM {$tableName}");
+        return $this->countScalar("SELECT COUNT(*) AS total FROM " . $this->quoteIdentifier($tableName));
     }
 
     private function countScalar(string $sql): int {
@@ -667,6 +667,9 @@ class Dashboard {
                 $extra = strtolower((string) ($row['EXTRA'] ?? ''));
                 $generationExpression = trim((string) ($row['GENERATION_EXPRESSION'] ?? ''));
                 $columnName = (string) ($row['COLUMN_NAME'] ?? '');
+                if ($columnName === '' || $this->isSensitiveDeveloperColumn($columnName)) {
+                    continue;
+                }
                 $isPrimary = strtoupper((string) ($row['COLUMN_KEY'] ?? '')) === 'PRI';
                 $isGenerated = str_contains($extra, 'generated') || $generationExpression !== '';
                 $isAutoIncrement = str_contains($extra, 'auto_increment');
@@ -708,7 +711,7 @@ class Dashboard {
         $quotedColumns = [];
         foreach ($columns as $column) {
             $columnName = (string) ($column['name'] ?? '');
-            if ($columnName === '') {
+            if ($columnName === '' || $this->isSensitiveDeveloperColumn($columnName)) {
                 continue;
             }
             $quotedColumns[] = $this->quoteIdentifier($columnName);
@@ -798,11 +801,15 @@ class Dashboard {
             return false;
         }
 
-        if ($tableName === 'usuarios' && $columnName === 'contrasena') {
+        if ($this->isSensitiveDeveloperColumn($columnName)) {
             return false;
         }
 
         return true;
+    }
+
+    private function isSensitiveDeveloperColumn(string $columnName): bool {
+        return preg_match('/(password|contrasena|token|secret|api[_-]?key|private[_-]?key|credential)/i', $columnName) === 1;
     }
 
     private function normalizeDeveloperColumnValue(mixed $value, array $column): mixed {

@@ -64,11 +64,6 @@ if (!function_exists('isHttpsRequest')) {
             return true;
         }
 
-        $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
-        if (str_contains($forwardedProto, 'https')) {
-            return true;
-        }
-
         return (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
     }
 }
@@ -116,7 +111,8 @@ if (!function_exists('generateAppToken')) {
         try {
             return bin2hex(random_bytes(32));
         } catch (\Throwable $e) {
-            return hash('sha256', uniqid('app_token', true) . microtime(true));
+            error_log('No se pudo obtener aleatoriedad criptográfica para el token CSRF.');
+            throw new \RuntimeException('No se pudo generar un token seguro.', 0, $e);
         }
     }
 }

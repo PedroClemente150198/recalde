@@ -52,7 +52,7 @@ class LoginController extends Controller {
         $this->startSessionIfNeeded();
 
         $usuario = trim((string) ($_POST['usuario'] ?? ''));
-        $password = trim((string) ($_POST['password'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
         $rememberUser = (int) ($_POST['remember_user'] ?? 0) === 1;
 
         $_SESSION['login_last_user'] = $usuario;
@@ -188,15 +188,17 @@ class LoginController extends Controller {
 
             if ($tokenData) {
                 $resetUrl = $this->buildPasswordResetUrl((string) ($tokenData['token'] ?? ''));
-                $emailSent = $this->sendResetPasswordEmail(
-                    (string) ($user['correo'] ?? ''),
-                    (string) ($user['usuario'] ?? 'usuario'),
-                    $resetUrl,
-                    (int) ($tokenData['expires_in'] ?? self::PASSWORD_RESET_TTL_SECONDS)
-                );
+                if ($resetUrl !== '') {
+                    $emailSent = $this->sendResetPasswordEmail(
+                        (string) ($user['correo'] ?? ''),
+                        (string) ($user['usuario'] ?? 'usuario'),
+                        $resetUrl,
+                        (int) ($tokenData['expires_in'] ?? self::PASSWORD_RESET_TTL_SECONDS)
+                    );
 
-                if (!$emailSent) {
-                    error_log("LoginController::sendPasswordResetLink => no se pudo enviar correo a {$user['correo']}");
+                    if (!$emailSent) {
+                        error_log('LoginController::sendPasswordResetLink => no se pudo enviar el correo de recuperación.');
+                    }
                 }
             } else {
                 $reason = (string) ($usuariosModel->getLastError() ?? 'sin detalle');
@@ -221,6 +223,9 @@ class LoginController extends Controller {
         }
 
         $this->startSessionIfNeeded();
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Referrer-Policy: no-referrer');
         $token = trim((string) ($_GET['token'] ?? ''));
         $context = $this->getResetTokenContext($token);
 
@@ -253,8 +258,8 @@ class LoginController extends Controller {
         $this->startSessionIfNeeded();
 
         $token = trim((string) ($_POST['token'] ?? ''));
-        $newPassword = trim((string) ($_POST['new_password'] ?? ''));
-        $confirmPassword = trim((string) ($_POST['confirm_password'] ?? ''));
+        $newPassword = (string) ($_POST['new_password'] ?? '');
+        $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
         $csrfToken = (string) ($_POST['csrf_token'] ?? '');
 
         if (!$this->isValidCsrfToken('reset_password', $csrfToken)) {
@@ -455,15 +460,23 @@ class LoginController extends Controller {
 
         $route = '?route=reset-password&token=' . urlencode($token);
         $appUrl = rtrim((string) (getenv('APP_URL') ?: ''), '/');
-        if ($appUrl !== '') {
-            return "{$appUrl}/{$route}";
+        $parts = $appUrl !== '' ? parse_url($appUrl) : false;
+
+        // Never build password-reset links from the untrusted Host header.
+        if (
+            !is_array($parts) ||
+            strtolower((string) ($parts['scheme'] ?? '')) !== 'https' ||
+            empty($parts['host']) ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            isset($parts['query']) ||
+            isset($parts['fragment'])
+        ) {
+            error_log('APP_URL ausente o inválida: se omitió el envío del enlace de recuperación.');
+            return '';
         }
 
-        $scheme = $this->isHttpsRequest() ? 'https' : 'http';
-        $host = trim((string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
-        $baseUrl = defined('BASE_URL') ? rtrim((string) BASE_URL, '/') : '';
-
-        return "{$scheme}://{$host}{$baseUrl}/{$route}";
+        return "{$appUrl}/{$route}";
     }
 
     private function startSessionIfNeeded(): void {
@@ -513,7 +526,8 @@ class LoginController extends Controller {
         try {
             return bin2hex(random_bytes(32));
         } catch (\Throwable $e) {
-            return hash('sha256', uniqid('csrf', true) . microtime(true));
+            error_log('No se pudo obtener aleatoriedad criptográfica para CSRF.');
+            throw new \RuntimeException('No se pudo generar un token CSRF seguro.', 0, $e);
         }
     }
 
