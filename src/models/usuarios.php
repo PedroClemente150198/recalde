@@ -833,8 +833,14 @@ class Usuarios {
     }
 
     private function isPasswordHash(string $passwordValue): bool {
+        if ($passwordValue === '') {
+            return false;
+        }
+
         $info = password_get_info($passwordValue);
-        return (int) ($info['algo'] ?? 0) !== 0;
+        // PHP may report algorithms as strings (for example, "2y" or
+        // "argon2id"). Casting to int misclassifies Argon2 hashes.
+        return !empty($info['algo']) && ($info['algoName'] ?? 'unknown') !== 'unknown';
     }
 
     private function supportsForcedPasswordChange(): bool {
