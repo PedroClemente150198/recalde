@@ -667,6 +667,9 @@ class Dashboard {
                 $extra = strtolower((string) ($row['EXTRA'] ?? ''));
                 $generationExpression = trim((string) ($row['GENERATION_EXPRESSION'] ?? ''));
                 $columnName = (string) ($row['COLUMN_NAME'] ?? '');
+                if ($columnName === '' || $this->isSensitiveDeveloperColumn($columnName)) {
+                    continue;
+                }
                 $isPrimary = strtoupper((string) ($row['COLUMN_KEY'] ?? '')) === 'PRI';
                 $isGenerated = str_contains($extra, 'generated') || $generationExpression !== '';
                 $isAutoIncrement = str_contains($extra, 'auto_increment');
