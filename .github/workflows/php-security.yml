@@ -1,0 +1,39 @@
+name: PHP security and quality
+
+on:
+  push:
+    branches: [master, "security/**"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: php-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+      - name: Syntax check PHP sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+          done < <(find . -type f -name '*.php' -not -path './.git/*' -not -path './vendor/*' -print0)
+      - name: Validate Composer metadata
+        if: hashFiles('composer.json') != ''
+        run: composer validate --no-check-publish
+      - name: Audit locked dependencies
+        if: hashFiles('composer.lock') != ''
+        run: composer audit --locked
