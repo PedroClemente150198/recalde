@@ -1,0 +1,19 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Composer dependencies
+/vendor/
+
+# Generated archives and runtime files
+/recalde.zip
+/storage/logs/
+/storage/cache/
+/public/videos/*
+!/public/videos/.gitkeep
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/

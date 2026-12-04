@@ -5,6 +5,7 @@
     </footer>
 
     -->
-    <script src="<?php BASE_PATH;?>/public/js/dashboardcontrol.js"></script>
+    <div class="ta-signature" aria-hidden="true">Att: TecnologyArt</div>
+    <script src="<?= htmlspecialchars((defined('BASE_URL') ? BASE_URL : ''), ENT_QUOTES, 'UTF-8') ?>/public/js/dashboardcontrol.js"></script>
 </body>
 </html>
